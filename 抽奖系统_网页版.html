@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎉</text></svg>">
+    <title>2026 年会大抽奖 - 旗舰版</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-red: #d93025;
+            --gold: #fce883;
+            --dark-red: #7b0d0a;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --info-blue: #eef6ff;
+            /* 金色渐变方案 */
+            --btn-gold: linear-gradient(to bottom, #fce883, #d4af37);
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: radial-gradient(circle at center, #b51a1a 0%, #290303 100%);
+            color: #fff;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 1.5vh 0;
+            font-size: clamp(1.5rem, 4vh, 2.8rem);
+            font-weight: bold;
+            color: var(--gold);
+            text-shadow: 0 0 20px rgba(252, 232, 131, 0.6);
+            letter-spacing: 6px;
+            flex-shrink: 0;
+        }
+
+        .app-container {
+            display: flex;
+            flex: 1;
+            padding: 0 20px 20px 20px;
+            gap: 20px;
+            min-height: 0;
+        }
+
+        .draw-stage {
+            flex: 3;
+            background: var(--glass-bg);
+            border: 2px solid rgba(252, 232, 131, 0.4);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+            min-width: 0;
+        }
+
+        .display-area {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: center;
+            gap: 15px;
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        .rolling-name {
+            font-size: clamp(3rem, 15vw, 8rem);
+            font-weight: bold;
+            color: var(--gold);
+            text-shadow: 0 0 30px rgba(252, 232, 131, 0.5);
+        }
+
+        .winner-card {
+            background: linear-gradient(145deg, #fff9c4, #ffd700);
+            color: var(--dark-red);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--card-font-size, 2rem);
+            min-width: var(--card-width, 200px);
+            height: var(--card-height, 80px);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .controls-box { text-align: center; padding-top: 10px; flex-shrink: 0; }
+        .btn-main {
+            padding: 1.5vh 6vw;
+            font-size: clamp(1.2rem, 3vh, 2rem);
+            background: var(--btn-gold);
+            border: none;
+            border-radius: 50px;
+            color: #800e0b;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #9e821c;
+            transition: 0.1s;
+        }
+        .btn-main:active { transform: translateY(3px); box-shadow: 0 3px 0 #9e821c; }
+        .btn-main.stop { background: linear-gradient(to bottom, #ff7e7e, #d93025); color: #fff; box-shadow: 0 6px 0 #801a1a; }
+
+        .sidebar {
+            flex: 1; min-width: 280px; background: rgba(0, 0, 0, 0.3); border-radius: 20px;
+            padding: 20px; display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .win-list { flex: 1; overflow-y: auto; margin-bottom: 15px; }
+        .win-tag { display: inline-block; background: #fff; color: #d93025; padding: 4px 10px; margin: 4px; border-radius: 6px; font-weight: bold; font-size: 0.9rem; }
+
+        /* 修改后的导出按钮样式 - 金色风格 */
+        .btn-view-list {
+            background: var(--btn-gold);
+            color: #800e0b;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 0 #9e821c;
+            font-size: 1rem;
+            transition: 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-view-list:active { transform: translateY(2px); box-shadow: 0 2px 0 #9e821c; }
+        .btn-view-list:hover { filter: brightness(1.1); }
+
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: #fff; color: #333; padding: 30px; border-radius: 15px;
+            width: 850px; max-height: 90vh; overflow-y: auto;
+        }
+        .config-section { margin-bottom: 25px; background: #f9f9f9; padding: 15px; border-radius: 12px; border-left: 5px solid var(--primary-red); }
+        .example-desc { font-size: 0.85rem; color: #555; margin: 8px 0 12px 0; background: var(--info-blue); padding: 10px; border-radius: 6px; border-left: 3px solid #007bff; line-height: 1.5; }
+        
+        .prize-row { display: grid; grid-template-columns: 2fr 1fr 1fr 40px; gap: 10px; margin-bottom: 8px; }
+        input, textarea { padding: 10px; border: 1px solid #ccc; border-radius: 6px; width: 100%; box-sizing: border-box; font-size: 1rem; }
+        .btn-add { background: #f0f0f0; border: 1px solid #ccc; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-top: 5px; }
+        .btn-save { background: #28a745; color: #fff; border: none; padding: 15px; width: 100%; border-radius: 10px; font-size: 1.3rem; cursor: pointer; font-weight: bold; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <header id="mainTitle">🎊 2026 公司年会幸运抽奖 🎊</header>
+
+    <div style="position: absolute; top: 20px; right: 25px;">
+        <button onclick="openSettings()" style="padding: 10px 20px; cursor: pointer; border-radius: 8px; background: rgba(255,255,255,0.2); color: #fff; border: 1px solid #fff; font-weight: bold;">⚙️ 系统配置</button>
+    </div>
+
+    <div class="app-container">
+        <div class="draw-stage">
+            <div class="prize-nav">
+                <select id="prizeSelect" onchange="updateBatchInfo()" style="padding: 10px 20px; border-radius: 20px; font-weight: bold;"></select>
+            </div>
+            
+            <div class="display-area" id="displayArea">
+                <div class="rolling-name">READY</div>
+            </div>
+
+            <div class="controls-box">
+                <button class="btn-main" id="actionBtn" onclick="toggleDraw()">开始抽奖</button>
+                <div id="batchInfo" style="color: var(--gold); font-size: 1.2rem; font-weight: bold; margin-top: 15px;"></div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <h3 style="text-align:center; color: var(--gold); margin-top:0;">🏆 中奖榜单</h3>
+            <div class="win-list" id="winList"></div>
+            
+            <button class="btn-view-list" onclick="exportWinners()">
+                <span>📥</span> 查看获奖名单
+            </button>
+            
+            <button onclick="resetData()" style="background:none; border:none; color:#999; cursor:pointer; font-size:11px; text-decoration: underline;">重置所有中奖数据</button>
+        </div>
+    </div>
+
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <h2 style="margin-top:0; color: var(--primary-red); border-bottom: 2px solid #eee; padding-bottom: 10px;">⚙️ 抽奖中心深度配置</h2>
+            <div class="config-section">
+                <div style="font-weight:bold;">1. 页面主标题</div>
+                <div class="example-desc"><strong>例子：</strong> 2026 集团年度庆典抽奖、XX部迎新晚会。</div>
+                <input type="text" id="titleInput">
+            </div>
+            <div class="config-section">
+                <div style="font-weight:bold;">2. 参与人员名单</div>
+                <div class="example-desc"><strong>输入格式：</strong> 张三, 李四, 王五 (支持逗号、空格或换行)。</div>
+                <textarea id="nameInput" style="height:100px;"></textarea>
+            </div>
+            <div class="config-section">
+                <div style="font-weight:bold;">3. 奖项等级与单次抽取规则</div>
+                <div id="prizeContainer"></div>
+                <button class="btn-add" onclick="addPrizeRow()">+ 添加新奖项</button>
+            </div>
+            <button class="btn-save" onclick="saveSettings()">完成配置并立即生效</button>
+            <button onclick="closeSettings()" style="width:100%; margin-top:10px; background:none; border:none; color:#999; cursor:pointer; text-decoration: underline;">取消修改</button>
+        </div>
+    </div>
+
+    <script>
+        let appData = {
+            title: "🎊 2026 公司年会幸运抽奖 🎊",
+            members: [],
+            prizes: [{ id: 'p1', name: '三等奖', total: 50, batch: 10 }],
+            winners: {} 
+        };
+
+        let isRolling = false;
+        let rollTimer = null;
+        const STORAGE_KEY_CFG = 'lottery_v11_cfg';
+        const STORAGE_KEY_WIN = 'lottery_v11_winners';
+
+        function init() {
+            const savedConfig = localStorage.getItem(STORAGE_KEY_CFG);
+            if (savedConfig) appData = JSON.parse(savedConfig);
+            const savedWinners = localStorage.getItem(STORAGE_KEY_WIN);
+            if (savedWinners) appData.winners = JSON.parse(savedWinners);
+            appData.prizes.forEach(p => { if(!appData.winners[p.id]) appData.winners[p.id] = []; });
+            document.getElementById('mainTitle').innerText = appData.title;
+            renderPrizeSelect();
+            renderWinnerList();
+            updateBatchInfo();
+        }
+
+        function setAdaptiveStyle(count) {
+            const area = document.getElementById('displayArea');
+            let fontSize, cardWidth, cardHeight;
+            if (count === 1) { fontSize = "4.5rem"; cardWidth = "400px"; cardHeight = "150px"; }
+            else if (count <= 4) { fontSize = "3.2rem"; cardWidth = "300px"; cardHeight = "120px"; }
+            else if (count <= 6) { fontSize = "2.4rem"; cardWidth = "240px"; cardHeight = "100px"; }
+            else if (count <= 10) { fontSize = "1.8rem"; cardWidth = "180px"; cardHeight = "80px"; }
+            else { fontSize = "1.3rem"; cardWidth = "140px"; cardHeight = "60px"; }
+            area.style.setProperty('--card-font-size', fontSize);
+            area.style.setProperty('--card-width', cardWidth);
+            area.style.setProperty('--card-height', cardHeight);
+        }
+
+        function updateBatchInfo() {
+            const pid = document.getElementById('prizeSelect').value;
+            const p = appData.prizes.find(x => x.id === pid);
+            if(p) {
+                document.getElementById('batchInfo').innerText = `✨ 每次抽取 ${p.batch} 位幸运儿 ✨`;
+                setAdaptiveStyle(p.batch);
+            }
+        }
+
+        function toggleDraw() { if (isRolling) stopDraw(); else startDraw(); }
+
+        function startDraw() {
+            const pid = document.getElementById('prizeSelect').value;
+            const p = appData.prizes.find(x => x.id === pid);
+            const pool = appData.members.filter(m => !Object.values(appData.winners).flat().includes(m));
+            if (pool.length === 0 || appData.winners[pid].length >= p.total) return alert("无可抽名额！");
+            isRolling = true;
+            document.getElementById('actionBtn').innerText = "停止";
+            document.getElementById('actionBtn').classList.add("stop");
+            rollTimer = setInterval(() => {
+                const rand = pool[Math.floor(Math.random() * pool.length)];
+                document.getElementById('displayArea').innerHTML = `<div class="rolling-name">${rand}</div>`;
+            }, 60);
+        }
+
+        function stopDraw() {
+            clearInterval(rollTimer);
+            isRolling = false;
+            document.getElementById('actionBtn').innerText = "开始抽奖";
+            document.getElementById('actionBtn').classList.remove("stop");
+            const pid = document.getElementById('prizeSelect').value;
+            const p = appData.prizes.find(x => x.id === pid);
+            const pool = appData.members.filter(m => !Object.values(appData.winners).flat().includes(m));
+            let drawCount = Math.min(p.batch, p.total - appData.winners[pid].length, pool.length);
+            setAdaptiveStyle(drawCount);
+            let currentWinners = [];
+            for(let i=0; i<drawCount; i++) {
+                const idx = Math.floor(Math.random() * pool.length);
+                const lucky = pool.splice(idx, 1)[0];
+                currentWinners.push(lucky);
+                appData.winners[pid].push(lucky);
+            }
+            localStorage.setItem(STORAGE_KEY_WIN, JSON.stringify(appData.winners));
+            renderWinnerList();
+            document.getElementById('displayArea').innerHTML = currentWinners.map(n => `<div class="winner-card">${n}</div>`).join('');
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        }
+
+        function exportWinners() {
+            let csvContent = "\ufeff奖项,姓名\n"; 
+            let hasData = false;
+            appData.prizes.forEach(p => {
+                const list = appData.winners[p.id] || [];
+                list.forEach(name => { csvContent += `${p.name},${name}\n`; hasData = true; });
+            });
+            if (!hasData) return alert("目前还没有产生中奖名单哦！");
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `中奖名单_${new Date().toLocaleDateString()}.csv`);
+            link.click();
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').style.display = 'flex';
+            document.getElementById('titleInput').value = appData.title;
+            document.getElementById('nameInput').value = appData.members.join(', ');
+            const container = document.getElementById('prizeContainer');
+            container.innerHTML = appData.prizes.map(p => `
+                <div class="prize-row" id="row-${p.id}">
+                    <input type="text" value="${p.name}" class="p-name">
+                    <input type="number" value="${p.total}" class="p-total">
+                    <input type="number" value="${p.batch}" class="p-batch">
+                    <button onclick="this.parentElement.remove()" style="color:red; border:none; background:none; cursor:pointer; font-size:1.5rem;">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        function addPrizeRow() {
+            const id = 'p' + Date.now();
+            const div = document.createElement('div');
+            div.className = 'prize-row';
+            div.id = `row-${id}`;
+            div.innerHTML = `<input type="text" value="新奖项" class="p-name"><input type="number" value="10" class="p-total"><input type="number" value="1" class="p-batch"><button onclick="this.parentElement.remove()" style="color:red; border:none; background:none; cursor:pointer; font-size:1.5rem;">&times;</button>`;
+            document.getElementById('prizeContainer').appendChild(div);
+        }
+
+        function saveSettings() {
+            appData.title = document.getElementById('titleInput').value || "抽奖系统";
+            appData.members = document.getElementById('nameInput').value.split(/[,，\n]/).map(n => n.trim()).filter(n => n.length > 0);
+            const rows = document.querySelectorAll('.prize-row');
+            appData.prizes = Array.from(rows).map(row => ({
+                id: row.id.replace('row-', ''),
+                name: row.querySelector('.p-name').value || '未命名',
+                total: parseInt(row.querySelector('.p-total').value) || 1,
+                batch: parseInt(row.querySelector('.p-batch').value) || 1
+            }));
+            localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(appData));
+            location.reload();
+        }
+
+        function renderPrizeSelect() {
+            const sel = document.getElementById('prizeSelect');
+            sel.innerHTML = appData.prizes.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+        }
+
+        function renderWinnerList() {
+            const container = document.getElementById('winList');
+            container.innerHTML = appData.prizes.map(p => {
+                const list = appData.winners[p.id] || [];
+                return list.length ? `<div style="margin-bottom:15px;"><b style="color:var(--gold);">${p.name}:</b><br>${list.map(n => `<span class="win-tag">${n}</span>`).join('')}</div>` : '';
+            }).join('');
+        }
+
+        function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
+        function resetData() { if(confirm("确定清空记录吗？")) { localStorage.removeItem(STORAGE_KEY_WIN); location.reload(); } }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && document.getElementById('settingsModal').style.display !== 'flex') {
+                e.preventDefault(); toggleDraw();
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>
